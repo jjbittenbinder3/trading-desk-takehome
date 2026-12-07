@@ -1,0 +1,477 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Monday screen · Trading desk</title>
+<style>
+  .viz-root {
+    color-scheme: light;
+    --page: #f9f9f9; --surface-1: #ffffff; --text-primary: #191919; --text-secondary: #666666;
+    --grid: #e7e7e7; --axis: #c2c2c2; --border: rgba(11,11,11,0.10);
+    --series-1: #257de0; --series-2: #f47230; --muted: #c2c2c2; --muted-ink: #0b0b0b; --deemph: #a8a8a8;
+    --track: #cce3fd; --wash: rgba(37,125,224,0.07); --warn-wash: rgba(244,114,48,0.09);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:where(:not([data-theme="light"])) .viz-root {
+      color-scheme: dark;
+      --page: #0b0b0b; --surface-1: #191919; --text-primary: #efefef; --text-secondary: #9c9c9c;
+      --grid: #303030; --axis: #474747; --border: rgba(255,255,255,0.10);
+      --series-1: #338ced; --series-2: #e76624; --muted: #474747; --muted-ink: #efefef; --deemph: #6e6e6e;
+      --track: #0e3d7e; --wash: rgba(51,140,237,0.12); --warn-wash: rgba(231,102,36,0.14);
+    }
+  }
+  :root[data-theme="dark"] .viz-root {
+    color-scheme: dark;
+    --page: #0b0b0b; --surface-1: #191919; --text-primary: #efefef; --text-secondary: #9c9c9c;
+    --grid: #303030; --axis: #474747; --border: rgba(255,255,255,0.10);
+    --series-1: #338ced; --series-2: #e76624; --muted: #474747; --muted-ink: #efefef; --deemph: #6e6e6e;
+    --track: #0e3d7e; --wash: rgba(51,140,237,0.12); --warn-wash: rgba(231,102,36,0.14);
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body { background: var(--page); color: var(--text-primary);
+         font: 14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  main { max-width: 1400px; margin: 0 auto; padding: 24px 28px 40px; }
+  header h1 { font-size: 22px; margin: 0 0 2px; font-weight: 650; }
+  header p { margin: 0; color: var(--text-secondary); }
+  h2 { font-size: 13px; letter-spacing: .04em; text-transform: uppercase; color: var(--text-secondary);
+       margin: 28px 0 10px; font-weight: 650; }
+  h3 { font-size: 15px; margin: 0 0 2px; font-weight: 650; }
+  .sub { color: var(--text-secondary); font-size: 13px; margin: 0 0 12px; }
+  .card { background: var(--surface-1); border: 1px solid var(--border); border-radius: 10px; padding: 18px 20px; }
+  .grid { display: grid; gap: 16px; }
+  .g-top { grid-template-columns: 1.55fr 1fr; }
+  .g-3 { grid-template-columns: repeat(3, 1fr); }
+  .g-2 { grid-template-columns: 1fr 1fr; }
+  .g-21 { grid-template-columns: 1.7fr 1fr; }
+  .g-12 { grid-template-columns: 1fr 1.7fr; }
+  .grid > * { min-width: 0; }
+  @media (max-width: 1000px) { .g-top, .g-3, .g-2, .g-21, .g-12 { grid-template-columns: 1fr; } }
+
+  .hero-label { color: var(--text-secondary); font-size: 13px; }
+  .hero { font-size: 56px; font-weight: 650; line-height: 1.05; margin: 2px 0 6px; letter-spacing: -0.01em; }
+  .verdict { font-size: 15px; max-width: 62ch; margin: 0 0 16px; }
+  .seg { display: flex; gap: 2px; height: 28px; margin: 4px 0 10px; }
+  .seg div { border-radius: 4px; display: flex; align-items: center; padding: 0 8px; font-size: 12px;
+             font-weight: 600; color: #fff; white-space: nowrap; min-width: 0; }
+  .seg .rest { color: var(--muted-ink); }
+  .sw { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 7px; vertical-align: baseline; }
+  .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 6px; }
+
+  .tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; height: 100%; }
+  .tile .label { color: var(--text-secondary); font-size: 13px; }
+  .tile .value { font-size: 30px; font-weight: 650; line-height: 1.15; margin: 2px 0 4px; }
+  .tile .note { color: var(--text-secondary); font-size: 12.5px; }
+
+  .fix { position: relative; padding-left: 58px; }
+  .fix .num { position: absolute; left: 18px; top: 18px; width: 28px; height: 28px; border-radius: 50%;
+              background: var(--text-primary); color: var(--surface-1); font-weight: 700;
+              display: flex; align-items: center; justify-content: center; font-size: 14px; }
+  .fix .figure { font-size: 22px; font-weight: 650; margin: 6px 0 2px; }
+  .fix .figure small { display: block; font-size: 12.5px; font-weight: 400; color: var(--text-secondary); }
+  .fix p { margin: 6px 0 8px; font-size: 13.5px; }
+  .fix ul { margin: 0; padding-left: 18px; font-size: 13.5px; }
+  .fix li { margin: 2px 0; }
+
+  table { border-collapse: collapse; width: 100%; font-size: 13px; }
+  th { text-align: left; font-weight: 600; color: var(--text-secondary); font-size: 12px; padding: 6px 8px;
+       border-bottom: 1px solid var(--axis); white-space: nowrap; vertical-align: bottom; }
+  td { padding: 6px 8px; border-bottom: 1px solid var(--grid); vertical-align: top; }
+  td.nw { white-space: nowrap; }
+  tr:last-child td { border-bottom: 0; }
+  th.r, td.r { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  td .fixline { color: var(--text-secondary); font-size: 12px; display: block; }
+  .barcell { min-width: 190px; }
+  .bar { display: inline-block; height: 8px; border-radius: 0 4px 4px 0; background: var(--series-1);
+         vertical-align: middle; margin-right: 8px; }
+  .barval { font-variant-numeric: tabular-nums; }
+  .quiet { color: var(--text-secondary); }
+  .tag { display: inline-block; font-size: 11px; padding: 1px 7px; border-radius: 9px; border: 1px solid var(--border);
+         color: var(--text-secondary); white-space: nowrap; }
+  .tight td, .tight th { padding: 4px 6px; font-size: 12px; }
+  .callout { background: var(--warn-wash); border-radius: 8px; padding: 12px 14px; font-size: 13.5px; margin: 0 0 12px; }
+  .callout.blue { background: var(--wash); }
+  .callout b { font-weight: 650; }
+  .legend { display: flex; gap: 18px; font-size: 12.5px; color: var(--text-secondary); margin: 0 0 6px; flex-wrap: wrap; }
+  svg text { font: 11.5px system-ui, -apple-system, "Segoe UI", sans-serif; fill: var(--text-secondary); }
+  svg .note { fill: var(--text-primary); font-size: 12px; }
+  #tip { position: fixed; pointer-events: none; background: var(--surface-1); border: 1px solid var(--border);
+         border-radius: 8px; padding: 8px 10px; font-size: 12.5px; box-shadow: 0 4px 16px rgba(0,0,0,.14);
+         display: none; z-index: 10; min-width: 190px; }
+  #tip .t { color: var(--text-secondary); margin-bottom: 4px; }
+  #tip .row { display: flex; justify-content: space-between; gap: 14px; }
+  #tip .row b { font-weight: 650; font-variant-numeric: tabular-nums; }
+  footer { color: var(--text-secondary); font-size: 12.5px; margin-top: 26px; }
+  code { font: 12px ui-monospace, SFMono-Regular, Menlo, monospace; }
+</style>
+</head>
+<body class="viz-root">
+<main>
+  <header>
+    <h1>Monday screen · Trading desk</h1>
+    <p id="subtitle"></p>
+  </header>
+
+  <h2>How bad was it really</h2>
+  <div class="grid g-top">
+    <div class="card">
+      <div class="hero-label">Weekend result</div>
+      <div class="hero" id="hero"></div>
+      <p class="verdict" id="verdict"></p>
+      <div class="seg" id="seg" role="img"></div>
+      <table id="splitTable"></table>
+    </div>
+    <div class="tiles" id="tiles"></div>
+  </div>
+
+  <h2>Fix these first</h2>
+  <div class="grid g-3" id="fixes"></div>
+
+  <h2>Every leak, by cause</h2>
+  <div class="grid g-21">
+    <div class="card">
+      <h3>Bets we should not have taken</h3>
+      <p class="sub">Edge given away = stake × the customer's expected return at the moment of the bet, using only what
+        was knowable then. It is what the leak costs in an average weekend. "Actually cost" is what happened this
+        time (luck included).</p>
+      <table id="causes"></table>
+    </div>
+    <div class="card">
+      <h3>Price, not profit, finds the sharps</h3>
+      <p class="sub">Each dot is an account that bet this weekend. Right of zero = they were getting the better of
+        our prices. Up = they took money off us.</p>
+      <div class="legend" id="scLegend"></div>
+      <svg id="scatter" viewBox="0 0 500 560" width="100%" role="img"
+           aria-label="Accounts by expected return at bet time and weekend winnings"></svg>
+    </div>
+  </div>
+
+  <h2>Accounts</h2>
+  <div class="grid g-21">
+    <div class="card">
+      <h3 id="limitTitle"></h3>
+      <p class="sub">Limits: game lines $250 at open rising to $500 at tip; $150 on props, parlays and in-play. Price edge = their stake-weighted expected return when they bet
+        (ordinary customers average about −5%). CLV = how much better their past prices were than our close.</p>
+      <div class="grid g-2" id="limitTables" style="gap: 24px;"></div>
+    </div>
+    <div>
+      <div class="card" style="margin-bottom:16px">
+        <h3>Leave alone · give more room</h3>
+        <p class="sub">Big stakes, no edge on price. This is the business we want more of.</p>
+        <div class="callout" id="whale"></div>
+        <table id="room" class="tight"></table>
+      </div>
+      <div class="card">
+        <h3>Working together</h3>
+        <p class="sub">Treat each group as one customer with one limit.</p>
+        <table id="groups" class="tight"></table>
+      </div>
+    </div>
+  </div>
+
+  <h2>Live now · next weekend</h2>
+  <div class="card">
+    <h3>Quote book: 60 requests waiting</h3>
+    <p class="sub" id="quoteSub"></p>
+    <div class="callout blue" id="injury"></div>
+    <div class="grid g-2" style="gap: 28px; margin-top: 14px;">
+      <div>
+        <p class="sub" style="margin:0 0 6px">Risk by game if every quote is taken at max stake</p>
+        <table id="risk" class="tight"></table>
+        <p class="sub" style="margin:14px 0 6px">Expected profit by customer type</p>
+        <table id="evByClass" class="tight"></table>
+      </div>
+      <div>
+        <p class="sub" style="margin:0 0 6px">Largest payouts if taken</p>
+        <table id="biggest" class="tight"></table>
+      </div>
+    </div>
+  </div>
+  <div class="card" style="margin-top: 16px;">
+    <h3>Feed health</h3>
+    <p class="sub" id="feedSub"></p>
+    <div class="grid g-12" style="gap: 28px;">
+      <div>
+        <p class="sub" style="margin:0 0 6px">How much to trust each book</p>
+        <table id="books" class="tight"></table>
+      </div>
+      <div>
+        <p class="sub" style="margin:0 0 6px">Times the market moved and we were late (lag after the news, or after
+          the first book moved)</p>
+        <table id="events" class="tight"></table>
+      </div>
+    </div>
+  </div>
+
+  <footer id="foot"></footer>
+</main>
+<div id="tip"></div>
+
+<script>
+if (location.hash === "#light" || location.hash === "#dark") document.documentElement.dataset.theme = location.hash.slice(1);
+const DATA = /*__DATA__*/null;
+
+// ---------- helpers
+const $ = (s) => document.querySelector(s);
+function el(tag, attrs, ...kids) {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs || {})) {
+    if (k === "class") e.className = v; else if (k === "style") e.style.cssText = v; else e.setAttribute(k, v);
+  }
+  for (const k of kids) if (k !== null && k !== undefined) e.append(k.nodeType ? k : document.createTextNode(String(k)));
+  return e;
+}
+const svgNS = "http://www.w3.org/2000/svg";
+function s(tag, attrs, text) {
+  const e = document.createElementNS(svgNS, tag);
+  for (const [k, v] of Object.entries(attrs || {})) e.setAttribute(k, v);
+  if (text !== undefined) e.textContent = text;
+  return e;
+}
+const money = (v, compact) => {
+  if (v === null || v === undefined || Number.isNaN(v)) return "–";
+  const a = Math.abs(v), sign = v < 0 ? "−" : "";
+  if (compact && a >= 10000) return sign + "$" + (a / 1000).toFixed(a >= 100000 ? 0 : 1) + "K";
+  return sign + "$" + Math.round(a).toLocaleString("en-US");
+};
+const pct = (v, d = 1) => (v === null || v === undefined) ? "–" : (v > 0 ? "+" : v < 0 ? "−" : "") + Math.abs(v * 100).toFixed(d) + "%";
+const dur = (sec) => {
+  if (sec === null || sec === undefined) return "never";
+  if (sec < 1) return "first";
+  const m = Math.floor(sec / 60), r = Math.round(sec % 60);
+  return m >= 60 ? Math.floor(m / 60) + "h" + String(m % 60).padStart(2, "0") + "m" : m + "m" + String(r).padStart(2, "0") + "s";
+};
+const price = (p) => (p === null || p === undefined || Number.isNaN(p)) ? "declined" : (p > 0 ? "+" : "−") + Math.abs(p);
+function table(node, heads, rows) {
+  node.replaceChildren();
+  const thead = el("thead"), tr = el("tr");
+  heads.forEach(h => tr.append(el("th", { class: h.r ? "r" : "" }, h.t)));
+  thead.append(tr);
+  const tb = el("tbody");
+  rows.forEach(r => {
+    const row = el("tr");
+    r.forEach((cell, i) => {
+      const td = el("td", { class: heads[i].r ? "r" : "" });
+      td.append(cell !== null && cell !== undefined && cell.nodeType ? cell : document.createTextNode(cell ?? ""));
+      row.append(td);
+    });
+    tb.append(row);
+  });
+  node.append(thead, tb);
+}
+const tip = $("#tip");
+function showTip(evt, title, rows) {
+  tip.replaceChildren(el("div", { class: "t" }, title), ...rows.map(([k, v]) => el("div", { class: "row" }, el("span", {}, k), el("b", {}, v))));
+  tip.style.display = "block";
+  const w = tip.offsetWidth, h = tip.offsetHeight;
+  tip.style.left = Math.min(evt.clientX + 14, window.innerWidth - w - 8) + "px";
+  tip.style.top = Math.max(8, evt.clientY - h - 12) + "px";
+}
+const hideTip = () => { tip.style.display = "none"; };
+
+const T = DATA.totals, F = DATA.fixes, N = DATA.next;
+const part = Object.fromEntries(DATA.split.map(d => [d.key, d]));
+
+// ---------- header + hero
+$("#subtitle").textContent = `Weekend of 20–22 Nov 2026 · 18 games · ${T.bets.toLocaleString()} bets · ${money(T.staked)} staked · reference feed to ${DATA.asof}`;
+$("#hero").textContent = money(T.pnl);
+const luck = T.pnl - T.priced_to_make;
+$("#verdict").textContent =
+  `Mostly bad luck, partly our own doing. More than half is one VIP on a hot streak at prices that favoured us. ` +
+  `The part we control: ${T.flagged} bets we should not have taken, which give away about ${money(T.leak, true)} in an average weekend.`;
+
+const total = DATA.split.reduce((a, d) => a + Math.abs(d.pnl), 0);
+const colors = { flagged: "var(--series-1)", whale: "var(--series-2)", rest: "var(--muted)" };
+const seg = $("#seg");
+seg.setAttribute("aria-label", DATA.split.map(d => `${d.label}: ${money(d.pnl)}`).join("; "));
+DATA.split.forEach(d => {
+  const share = Math.abs(d.pnl) / total;
+  const b = el("div", { class: d.key === "rest" ? "rest" : "", style: `flex: ${share} 1 0; background: ${colors[d.key]}`, tabindex: "0" },
+    share > 0.08 ? Math.round(share * 100) + "%" : "");
+  const show = (e) => showTip(e.clientX ? e : { clientX: b.getBoundingClientRect().left, clientY: b.getBoundingClientRect().top },
+    d.label, [["Lost", money(d.pnl)], ["Share of the loss", Math.round(share * 100) + "%"], ["Prices said we'd make", money(d.expected)], ["Bets", d.bets.toLocaleString()], ["Staked", money(d.staked)]]);
+  b.addEventListener("pointermove", show); b.addEventListener("focus", show);
+  b.addEventListener("pointerleave", hideTip); b.addEventListener("blur", hideTip);
+  seg.append(b);
+});
+const verdicts = {
+  flagged: "Our doing. Wrong price, or wrong size for who was asking. Fixes below.",
+  whale: `Luck. Paid full margin on every bet and hit ${part.whale.wins} of ${part.whale.bets}. Keep this customer.`,
+  rest: "Luck. Ordinary customers at ordinary prices had a good weekend.",
+};
+table($("#splitTable"),
+  [{ t: "Where it went" }, { t: "Bets", r: 1 }, { t: "Staked", r: 1 }, { t: "We lost", r: 1 }, { t: "Prices said we'd make", r: 1 }, { t: "Verdict" }],
+  DATA.split.map(d => [el("span", {}, el("span", { class: "sw", style: `background:${colors[d.key]}` }), d.label),
+    d.bets.toLocaleString(), money(d.staked), money(d.pnl), money(d.expected), el("span", { class: "quiet" }, verdicts[d.key])]));
+
+// ---------- tiles
+const tiles = [
+  ["Repeatable leak, per weekend", money(T.leak, true), `Edge handed to customers on bets we mispriced. This is the number the fixes below remove.`],
+  ["Bad luck this weekend", money(luck, true), `Result minus what our prices said we'd make (${money(T.priced_to_make)}). It will not repeat on schedule, in either direction.`],
+  ["Accounts to limit today", String(F.accounts.n), `${Math.round(F.accounts.share_handle * 100)}% of the weekend's handle, ${Math.round(F.accounts.share_leak * 100)}% of the leak. ${DATA.groups.length} groups working together.`],
+  ["Next weekend, expected profit", "+" + money(N.expected, true), `If every quote is taken at max stake: ${Math.round(N.expected / N.offered * 100)}% of the ${money(N.offered)} offered. Worst case ${money(N.worst, true)} if every big ticket lands.`],
+];
+tiles.forEach(([l, v, n]) => $("#tiles").append(el("div", { class: "card tile" }, el("div", { class: "label" }, l), el("div", { class: "value" }, v), el("div", { class: "note" }, n))));
+
+// ---------- fixes
+const fixCards = [
+  { title: `Limit ${F.accounts.n} accounts today`,
+    figure: money(F.accounts.staked, true), unit: `staked by them this weekend (${Math.round(F.accounts.share_handle * 100)}% of handle)`,
+    body: `They were on the right side of our price: their bets were worth ${money(F.accounts.expected)} to them when struck, and we lost ${money(-F.accounts.actual)} to them. ${F.accounts.requests} of the 60 requests in today's queue are theirs, asking for ${money(F.accounts.requested)}.`,
+    items: ["Game lines: $250 at open, rising to $500 at tip", "$150 on props, parlays and in-play", `Treat each of the ${F.accounts.groups} groups as one customer`, "Do not touch the VIP who won big: the opposite of sharp"] },
+  { title: "Take props off autopilot",
+    figure: money(F.props.expected, true), unit: `given away per weekend on ${money(F.props.prop_handle, true)} of prop handle`,
+    body: `Every prop is −115 both ways on the season average, set once and never touched. A 4.5 line on a 4.3 average is a 57/43 bet, a 240-point game lifts every scorer, and when a star is ruled out the teammates' lines stay put.`,
+    items: ["Price both sides from the game simulator", "Pull and re-price a team's props on any OUT news", "Max $500 a prop for other customers until there is a second price source"] },
+  { title: "Stop trusting three books equally",
+    figure: money(F.engine.expected, true), unit: `given away per weekend across ${F.engine.bets} bets`,
+    body: `Our line is a straight average of three books, one second after any of them ticks. BOOK_C is three times noisier than BOOK_A and 10 to 40 minutes late on news, so it drags us off market and keeps us stale.`,
+    items: ["Weight the books 70 / 22 / 8", "Suspend on OUT news or a 2-point jump in BOOK_A", "Reject a moneyline that contradicts its own spread", "8-second delay in-play; price parlays jointly"] },
+];
+fixCards.forEach((f, i) => {
+  const ul = el("ul"); f.items.forEach(t => ul.append(el("li", {}, t)));
+  $("#fixes").append(el("div", { class: "card fix" }, el("div", { class: "num" }, i + 1), el("h3", {}, f.title),
+    el("div", { class: "figure" }, f.figure, el("small", {}, f.unit)), el("p", {}, f.body), ul));
+});
+
+// ---------- causes (meter list)
+const maxCost = Math.max(...DATA.causes.map(d => d.expected_cost));
+table($("#causes"),
+  [{ t: "Cause and fix" }, { t: "Bets", r: 1 }, { t: "Staked", r: 1 }, { t: "Edge given away" }, { t: "Actually cost", r: 1 }],
+  DATA.causes.map(d => {
+    const name = el("span", {}, d.label, el("span", { class: "fixline" }, "→ " + d.fix));
+    let bar;
+    if (d.size_based) bar = el("span", { class: "quiet" }, "size, not price");
+    else {
+      bar = el("span", { tabindex: "0" }, el("span", { class: "bar", style: `width:${Math.max(2, 120 * d.expected_cost / maxCost)}px` }), el("span", { class: "barval" }, money(d.expected_cost)));
+      const show = (e) => showTip(e.clientX ? e : { clientX: bar.getBoundingClientRect().left, clientY: bar.getBoundingClientRect().top }, d.label,
+        [["Edge given away", money(d.expected_cost)], ["Average customer edge", pct(d.edge)], ["Bets / accounts", d.bets + " / " + d.accounts], ["Staked", money(d.staked)], ["Actually cost", money(-d.actual)]]);
+      bar.addEventListener("pointermove", show); bar.addEventListener("focus", show);
+      bar.addEventListener("pointerleave", hideTip); bar.addEventListener("blur", hideTip);
+    }
+    const cell = el("div", { class: "barcell" }, bar);
+    return [name, d.bets, money(d.staked), cell, money(-d.actual)];
+  }));
+
+// ---------- scatter
+(function scatter() {
+  const svg = $("#scatter"), W = 500, H = 560, m = { l: 52, r: 14, t: 30, b: 40 };
+  const xs = [-0.45, 0.30], pts = DATA.scatter;
+  const yMax = Math.ceil(Math.max(...pts.map(p => p.y)) / 10000) * 10000, yMin = Math.floor(Math.min(...pts.map(p => p.y)) / 10000) * 10000;
+  const X = v => m.l + (Math.min(Math.max(v, xs[0]), xs[1]) - xs[0]) / (xs[1] - xs[0]) * (W - m.l - m.r);
+  const Y = v => H - m.b - (v - yMin) / (yMax - yMin) * (H - m.t - m.b);
+  for (let v = yMin; v <= yMax; v += 10000) {
+    svg.append(s("line", { x1: m.l, x2: W - m.r, y1: Y(v), y2: Y(v), stroke: v === 0 ? "var(--axis)" : "var(--grid)", "stroke-width": 1 }));
+    svg.append(s("text", { x: m.l - 8, y: Y(v) + 4, "text-anchor": "end" }, (v < 0 ? "−" : "") + "$" + Math.abs(v / 1000) + "K"));
+  }
+  for (let v = -0.4; v <= 0.301; v += 0.1) {
+    const z = Math.abs(v) < 1e-9;
+    svg.append(s("line", { x1: X(v), x2: X(v), y1: m.t, y2: H - m.b, stroke: z ? "var(--axis)" : "var(--grid)", "stroke-width": 1 }));
+    svg.append(s("text", { x: X(v), y: H - m.b + 16, "text-anchor": "middle" }, (v > 1e-9 ? "+" : v < -1e-9 ? "−" : "") + Math.abs(Math.round(v * 100)) + "%"));
+  }
+  svg.append(s("text", { x: (m.l + W - m.r) / 2, y: H - 6, "text-anchor": "middle" }, "Expected return on their bets when struck (price edge)"));
+  svg.append(s("text", { x: m.l, y: 14, "text-anchor": "start" }, "↑ Won from us this weekend"));
+  const order = { normal: 0, limit: 1, more_room: 2 };
+  const fill = { normal: "var(--deemph)", limit: "var(--series-1)", more_room: "var(--series-2)" };
+  const sorted = [...pts].sort((a, b) => order[a.cls] - order[b.cls]);
+  const nodes = sorted.map(p => {
+    const big = p.cls !== "normal";
+    const c = s("circle", { cx: X(p.x), cy: Y(p.y), r: big ? 4.5 : 3, fill: fill[p.cls], stroke: "var(--surface-1)", "stroke-width": big ? 2 : 1 });
+    svg.append(c); return c;
+  });
+  // direct labels: the VIP and the sharp cluster
+  const whale = pts.filter(p => p.cls === "more_room").sort((a, b) => b.y - a.y)[0];
+  if (whale) {
+    svg.append(s("line", { x1: X(whale.x) + 7, y1: Y(whale.y), x2: X(whale.x) + 26, y2: Y(whale.y), stroke: "var(--axis)", "stroke-width": 1 }));
+    svg.append(s("text", { x: X(whale.x) + 30, y: Y(whale.y) - 3, class: "note" }, `${whale.id}: won ${money(whale.y, true)}`));
+    svg.append(s("text", { x: X(whale.x) + 30, y: Y(whale.y) + 12, class: "note" }, `on prices worth ${pct(whale.x)} to them. Luck.`));
+  }
+  const lim = pts.filter(p => p.cls === "limit");
+  const lx = X(0.02), ly = Y(Math.max(...lim.map(p => p.y))) - 34;
+  svg.append(s("text", { x: lx, y: ly, class: "note" }, `${lim.length} accounts to limit:`));
+  svg.append(s("text", { x: lx, y: ly + 15, class: "note" }, "beating the price,"));
+  svg.append(s("text", { x: lx, y: ly + 30, class: "note" }, "win or lose"));
+  const names = { normal: "Everyone else", limit: "Limit", more_room: "More room" };
+  [["limit", "var(--series-1)"], ["more_room", "var(--series-2)"], ["normal", "var(--deemph)"]].forEach(([k, col]) =>
+    $("#scLegend").append(el("span", {}, el("span", { class: "dot", style: `background:${col}` }), `${names[k]} (${pts.filter(p => p.cls === k).length})`)));
+  let last = null;
+  svg.addEventListener("pointermove", (e) => {
+    const r = svg.getBoundingClientRect(), k = W / r.width, px = (e.clientX - r.left) * k, py = (e.clientY - r.top) * k;
+    let best = -1, bd = 1e9;
+    sorted.forEach((p, i) => { const d = Math.hypot(X(p.x) - px, Y(p.y) - py) - (p.cls !== "normal" ? 6 : 0); if (d < bd) { bd = d; best = i; } });
+    if (last !== null) nodes[last].setAttribute("r", sorted[last].cls !== "normal" ? 4.5 : 3);
+    if (best < 0 || bd > 24) { hideTip(); last = null; return; }
+    const p = sorted[best]; nodes[best].setAttribute("r", 6.5); last = best;
+    showTip(e, `${p.id} · ${names[p.cls]}`, [["Price edge", pct(p.x)], [p.y >= 0 ? "Won from us" : "Lost to us", money(Math.abs(p.y))], ["Staked", money(p.staked)], ["Bets", p.bets]]);
+  });
+  svg.addEventListener("pointerleave", () => { hideTip(); if (last !== null) nodes[last].setAttribute("r", sorted[last].cls !== "normal" ? 4.5 : 3); last = null; });
+})();
+
+// ---------- accounts
+$("#limitTitle").textContent = `Limit today · ${DATA.limit.length} accounts`;
+const shortWhy = (w) => w.replace("beats closing line", "beats the close").replace("winning prices weekend", "winning prices")
+  .replace("history plus weekend", "history + weekend").replace("new account sharp prices", "new, winning prices")
+  .replace("in play latency", "in-play latency").replace("correlated parlays", "correlated parlays").replace("linked group", "linked group");
+const half = Math.ceil(DATA.limit.length / 2);
+[DATA.limit.slice(0, half), DATA.limit.slice(half)].forEach(rows => {
+  const t = el("table", { class: "tight" });
+  table(t, [{ t: "Account" }, { t: "Staked", r: 1 }, { t: "Price edge", r: 1 }, { t: "CLV", r: 1 }, { t: "Why" }],
+    rows.map(a => [el("span", { style: "white-space:nowrap" }, a.id.replace("acct_", ""), a.group ? el("span", { class: "tag", style: "margin-left:6px" }, a.group) : null),
+      money(a.w_staked), pct(a.w_ev), a.clv === null ? "new" : pct(a.clv), el("span", { class: "quiet" }, shortWhy(a.why))]));
+  $("#limitTables").append(t);
+});
+const w0 = DATA.room[0];
+$("#whale").append(el("b", {}, `${w0.id} took ${money(-w0.w_pnl)} off us this weekend. Do not limit this account. `),
+  `The ${w0.w_bets} bets were priced ${pct(w0.w_ev)} against the customer (worth ${money(-w0.w_ev * w0.w_staked)} to us) and simply hit. ` +
+  `Over ${w0.h_bets} earlier bets this account took worse than our closing price (${pct(w0.clv)}) and we were up ${money(w0.h_pnl)}.`);
+table($("#room"), [{ t: "Account" }, { t: "Wknd staked", r: 1 }, { t: "Price edge", r: 1 }, { t: "CLV", r: 1 }, { t: "Our wknd P&L", r: 1 }, { t: "Our P&L before", r: 1 }],
+  DATA.room.map(a => [a.id.replace("acct_", ""), money(a.w_staked), pct(a.w_ev), pct(a.clv), money(a.w_pnl), money(a.h_pnl)]));
+table($("#groups"), [{ t: "Group" }, { t: "Accounts" }, { t: "Tell" }, { t: "Staked", r: 1 }],
+  DATA.groups.map(g => [g.group, g.accounts.map(a => a.replace("acct_", "")).join(", "), el("span", { class: "quiet" }, g.why), money(g.staked)]));
+
+// ---------- next weekend
+const cls = Object.fromEntries(N.classes.map(c => [c.cls, c]));
+$("#quoteSub").textContent = `${N.priced} priced, ${N.declined} declined. Customers asked for ${money(N.asked)}; we offer ${money(N.offered)}. ` +
+  `Limit-list accounts asked for ${money(cls.limit ? cls.limit.asked : 0)} and get ${money(cls.limit ? cls.limit.offered : 0)}. ` +
+  `Expected profit if every quote is taken: +${money(N.expected)}.`;
+const clsName = { limit: "Limit list", normal: "Everyone else", more_room: "More room (incl. the VIP)" };
+table($("#evByClass"), [{ t: "Customers" }, { t: "Requests", r: 1 }, { t: "Asked", r: 1 }, { t: "Offered", r: 1 }, { t: "Expected profit", r: 1 }, { t: "Per $ offered", r: 1 }],
+  ["more_room", "normal", "limit"].filter(k => cls[k]).map(k => [clsName[k], cls[k].n, money(cls[k].asked), money(cls[k].offered),
+    "+" + money(cls[k].profit), cls[k].offered ? Math.round(cls[k].profit / cls[k].offered * 100) + "%" : "–"]));
+const inj = N.risk.find(r => r.players_out);
+if (inj) {
+  const eg = N.injury.filter(q => q.cls === "limit" && q.price !== null).slice(0, 1)[0];
+  $("#injury").append(el("b", {}, `${inj.game_id} ${inj.game}: ${inj.players_out} is out. `),
+    `${N.n03_requests} of the 60 requests are on this game. Our board still prices the teammates as if nothing changed` +
+    (eg ? `: ${eg.bet} is on the board at −115, fair is ${price(eg.fair)}, and ${eg.account} wants ${money(eg.asked)} of it.` : "."));
+}
+table($("#risk"), [{ t: "Game" }, { t: "Fair spread", r: 1 }, { t: "Fair total", r: 1 }, { t: "Quotes", r: 1 }, { t: "Stake offered", r: 1 }, { t: "Expected", r: 1 }, { t: "1-in-20 bad", r: 1 }, { t: "Worst case", r: 1 }],
+  N.risk.map(r => [el("span", { style: "white-space:nowrap" }, `${r.game_id} ${r.game}`), (r.fair_spread > 0 ? "+" : "−") + Math.abs(r.fair_spread).toFixed(1), r.fair_total.toFixed(1), r.quotes, money(r.stake_if_all_taken), money(r.expected), money(r.p05), money(r.worst_case)])
+    .concat([["All six", "", "", N.risk.reduce((a, r) => a + r.quotes, 0), money(N.offered), money(N.expected), "", money(N.worst)]]));
+table($("#biggest"), [{ t: "Req" }, { t: "Account" }, { t: "Bet" }, { t: "Price", r: 1 }, { t: "Max stake", r: 1 }, { t: "Pays", r: 1 }, { t: "Wins", r: 1 }, { t: "Our EV", r: 1 }],
+  N.biggest.map(b => [b.request_id, el("span", { style: "white-space:nowrap" }, b.account_id.replace("acct_", ""), el("span", { class: "tag", style: "margin-left:6px" }, b.account_class.replace("_", " "))),
+    el("span", { class: "quiet" }, b.bet), price(b.price), money(b.max_stake), money(b.max_payout), Math.round(b.p_fair_used * 100) + "%", (b.expected_profit >= 0 ? "+" : "") + money(b.expected_profit)]));
+
+// ---------- feed
+const dr = DATA.feed.drops;
+$("#feedSub").textContent = `${DATA.feed.ticks.toLocaleString()} reference ticks; ${DATA.feed.dropped} thrown away: ` +
+  `${dr.repeat_tick || 0} exact repeats (a frozen book), ${dr.stale_after_news || 0} still pre-news after a player was ruled out, ` +
+  `${dr.swapped_moneyline || 0} with the moneyline the wrong way round.`;
+table($("#books"), [{ t: "Book" }, { t: "Spread noise", r: 1 }, { t: "Total noise", r: 1 }, { t: "Lag on news", r: 1 }, { t: "Weight now", r: 1 }, { t: "Use", r: 1 }],
+  DATA.feed.books.map(b => [b.book, b.noise_m.toFixed(1) + " pts", b.noise_t.toFixed(1) + " pts", dur(b.lag), Math.round(b.now * 100) + "%", el("b", {}, Math.round(b.rec * 100) + "%")]));
+table($("#events"), [{ t: "When" }, { t: "Game" }, { t: "What" }, { t: "A", r: 1 }, { t: "B", r: 1 }, { t: "C", r: 1 }, { t: "We lagged", r: 1 }, { t: "Stale bets", r: 1 }, { t: "Edge given", r: 1 }],
+  DATA.events.map(e => [el("span", { style: "white-space:nowrap" }, e.when), e.game,
+    el("div", { class: "quiet" }, e.label.replace(/ \((illness|hamstring|ankle sprain|rest)\)/, "").replace(" tonight", "") +
+      (e.ring_bets ? ` Group G1 put ${money(e.ring_staked)} on ${Math.round(e.ring_lead / 60)} min earlier.` : "")),
+    ...[dur(e.lag_a), dur(e.lag_b), dur(e.lag_c), dur(e.exposed),
+      e.stale_bets ? `${e.stale_bets} · ${money(e.stale_staked)}` : "–", e.stale_bets ? money(e.stale_cost) : "–"]
+      .map(v => el("span", { style: "white-space:nowrap" }, v))]));
+
+$("#foot").append("Rebuild everything with ", el("code", {}, "./run_all.sh"), ". Answers: ", el("code", {}, "answers/*.csv"),
+  ". Working: ", el("code", {}, "output/review/"), ", ", el("code", {}, "output/quotes/"),
+  ". Every dollar figure labelled “edge given away” or “prices said” uses only information available when the bet was struck.");
+document.documentElement.dataset.h = Math.ceil(document.documentElement.scrollHeight);
+</script>
+</body>
+</html>

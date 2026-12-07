@@ -1,0 +1,5 @@
+venv/
+__pycache__/
+*.pyc
+# the take-home brief and data belong to the company; reviewers already have them
+trading-desk-takehome/

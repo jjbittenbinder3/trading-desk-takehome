@@ -1,0 +1,2 @@
+bets,staked,actual_book_pnl,expected_book_pnl,chance_this_bad,chance_book_loses,straight_bets,straight_avg_fair_chance,straight_avg_breakeven,hist_bets,hist_staked,hist_book_pnl,hist_clv,hist_beat_close,hist_clv_last15,sharp_example_beat_close,line_moved_their_way,games_moved
+15,69200.0,-69200.39,12169.349645898628,0.002116,0.293395,9,0.5372768483054952,0.5692194075332713,90,446100.0,64871.210000000014,-0.03286425902574293,0.23376623376623376,-0.03605244251492365,0.9142857142857143,2,['g12']
