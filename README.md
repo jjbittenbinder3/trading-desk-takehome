@@ -10,6 +10,19 @@ Review of the 20–22 Nov weekend and pricing for next weekend.
 | How AI was used | [`AI_USAGE.md`](AI_USAGE.md) |
 | Code | [`src/`](src/) |
 
+## The evidence behind each answer file
+
+The files in `answers/` hold only the columns FORMATS.md asks for. The working behind every row is here:
+
+| Answer file | Evidence, one row per item |
+|---|---|
+| `fair_lines.csv` | `output/fair/fair_lines_detail.csv`: each book's line, weight and tick count per game. `output/clean/odds_audit.csv`: every dropped tick and why |
+| `bad_bets.csv` | `output/review/bad_bets_detail.csv`: for each bet, the fair price when it was struck, the customer's edge, and what we could have known at the time |
+| `accounts.csv` | `output/review/accounts_profile.csv`: every account's closing-line record, weekend edge, the reasons it was limited, and its evidence |
+| `quotes.csv` | `output/quotes/quotes_detail.csv`: fair chance, sharp-money adjustments and notes for each request. `output/quotes/risk_by_game.csv`: expected and worst case by game |
+
+Supporting checks (books against results, the VIP luck test, the in-play delay, the cost of the sharp limits) are in `output/checks/`.
+
 ## Run it
 
 Python 3.12. From this folder:
