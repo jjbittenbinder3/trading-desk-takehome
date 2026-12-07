@@ -43,7 +43,7 @@ Edge given = stake × the customer's EV when struck, using only what was known t
 
 **Sharp versus lucky is decided on price, never on results or stake size:** closing-line value (CLV) over the account's history, plus EV at bet time this weekend.
 
-- **Limit (33).** 13 established accounts with CLV of +3.6% to +8.3% over 25+ bets; 10 accounts under 45 days old whose 6–12 priced bets already beat our prices (t ≥ 2); 10 accounts in three groups: G1, six accounts placing identical bets seconds apart (below); G2, a pair building identical correlated parlays; G3, the two in-play accounts.
+- **Limit (33).** 13 established accounts with CLV of +3.6% to +8.3% over 25+ bets; 10 accounts under 45 days old whose 6–12 priced bets average better than our prices beyond chance (t ≥ 2); 10 accounts in three groups: G1, six accounts placing identical bets seconds apart (below); G2, a pair building identical correlated parlays; G3, the two in-play accounts.
 - **More room (5).** High stakes, long history, zero or negative CLV. **acct_1693 lost us $69,200. Keep their limits, long-shot parlays included, and monitor.** Over 90 earlier bets they beat our close 23% of the time (a real sharp: 91%) and we won $64,871. All 15 weekend bets were −EV when struck: a 1-in-470 run of luck. The open question is bankroll: two requests could pay $29,800, and the drawdown the book can absorb is not in the data. Reverse the call if their CLV turns positive.
 
 ## 4. Next weekend's quotes
