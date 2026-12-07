@@ -8,6 +8,7 @@
 
 - Set the direction for the early work: asked for the news-reaction analysis (how fast each book and our own line react to injury news, and which accounts bet inside that gap), had the odds feed cleaned into a copy with the original left untouched, and asked for an independent model of the lines from season results as a cross-check on the books.
 - Rebuilt everything from scratch with `./run_all.sh` and checked the answer files matched.
+- Asked whether the fair lines could have used anything not known at tip-off, such as the game results. The AI rebuilt them from a copy of the data with every result, box score, in-game score and bet outcome scrambled: all 18 lines came out identical, and shifting one book's pre-game line changed only that game, so the test could catch a leak. (The book weights pool pre-game prices from all 18 games, so Friday's weights use Sunday's prices, though no outcomes.)
 - Made the policy calls in the report and pushed back on the AI's conclusions, listed below.
 - Had next weekend's expected profit added to the Monday screen: overall, by customer type, and per large ticket.
 
